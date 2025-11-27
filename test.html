@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定积分可视化：曲线下的面积</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 { text-align: center; color: #2c3e50; }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .canvas-wrapper {
+            text-align: center;
+            position: relative;
+            margin: 20px 0;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
+        }
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        input[type=range] {
+            width: 200px;
+            cursor: pointer;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            font-size: 1.1em;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            min-width: 150px;
+        }
+        .stat-approx { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .stat-exact { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        
+        .steps { margin-top: 30px; }
+        .step {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed #ccc;
+        }
+        .step h3 { color: #4a90e2; margin-bottom: 10px; }
+        .step:last-child { border-bottom: none; }
+        
+        /* Math formatting */
+        .math { font-family: 'Times New Roman', serif; font-style: italic; font-weight: bold; }
+        code { background: #eee; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <h1>定积分可视化演示</h1>
+    
+    <div class="container">
+        <div class="canvas-wrapper">
+            <canvas id="graphCanvas" width="600" height="400"></canvas>
+        </div>
+
+        <div class="controls">
+            <label for="rectCount"><strong>矩形数量 (n):</strong> <span id="nValue" style="color: #e67e22; font-weight: bold; font-size: 1.2em;">4</span></label>
+            <input type="range" id="rectCount" min="1" max="100" value="4" step="1">
+        </div>
+
+        <div class="stats">
+            <div class="stat-box stat-approx">
+                <div>近似面积 (矩形和)</div>
+                <div id="approxArea" style="font-weight: bold; font-size: 1.4em;">--</div>
+            </div>
+            <div class="stat-box stat-exact">
+                <div>精确面积 (积分结果)</div>
+                <div style="font-weight: bold; font-size: 1.4em;">32/3 ≈ 10.67</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container steps">
+        <h2>解题步骤解析</h2>
+        
+        <div class="step">
+            <h3>Step 1: 确定边界 (Find Boundaries)</h3>
+            <p>我们需要找出抛物线 <span class="math">y = 4 - x²</span> 与 x轴的交点。</p>
+            <p>令 <span class="math">4 - x² = 0</span>，解得 <span class="math">x = -2</span> 和 <span class="math">x = 2</span>。</p>
+            <p>这就是我们的积分区间：<strong>[-2, 2]</strong>。</p>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: 矩形可视化 (Visualize with Rectangles)</h3>
+            <p>这就是上面滑块展示的过程。我们将这个区域切分成 <span class="math">n</span> 个矩形。</p>
+            <p>矩形底宽 = <span class="math">Δx</span>，高 = <span class="math">f(x)</span>。</p>
+            <p><strong>互动原理：</strong> 当矩形数量很少时（比如 n=4），面积误差很大；当 n 变得很大（比如 n=100），矩形的顶部边缘就无限接近于光滑的曲线。</p>
+        </div>
+
+        <div class="step">
+            <h3>Step 3: 建立定积分 (Set up Integral)</h3>
+            <p>为了求出精确面积，我们使用积分符号：</p>
+            <p style="text-align: center; font-size: 1.2em;"><span class="math">Area = ∫₋₂² (4 - x²) dx</span></p>
+            <p>找到原函数：<span class="math">F(x) = 4x - x³/3</span></p>
+        </div>
+
+        <div class="step">
+            <h3>Step 4: 计算结果 (Calculate)</h3>
+            <p>代入上下限进行计算 (牛顿-莱布尼茨公式)：</p>
+            <p style="text-align: center;">
+                <span class="math">[4(2) - 2³/3] - [4(-2) - (-2)³/3]</span><br>
+                <span class="math">= (8 - 8/3) - (-8 + 8/3)</span><br>
+                <span class="math">= 16 - 16/3 = 32/3 ≈ 10.666...</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('rectCount');
+        const nValueLabel = document.getElementById('nValue');
+        const approxAreaLabel = document.getElementById('approxArea');
+
+        // 坐标系配置
+        const scaleX = 60; // x轴缩放 1 unit = 60px
+        const scaleY = 60; // y轴缩放 1 unit = 60px
+        const offsetX = canvas.width / 2; // 原点 x 居中
+        const offsetY = canvas.height - 50; // 原点 y 靠下
+
+        // 目标函数: y = 4 - x^2
+        function f(x) {
+            return 4 - Math.pow(x, 2);
+        }
+
+        // 坐标映射: 数学坐标 -> Canvas坐标
+        function toCanvasX(x) {
+            return offsetX + x * scaleX;
+        }
+        function toCanvasY(y) {
+            return offsetY - y * scaleY;
+        }
+
+        // 绘制坐标轴
+        function drawAxes() {
+            ctx.beginPath();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1.5;
+
+            // X 轴
+            ctx.moveTo(0, offsetY);
+            ctx.lineTo(canvas.width, offsetY);
+            
+            // Y 轴
+            ctx.moveTo(offsetX, 0);
+            ctx.lineTo(offsetX, canvas.height);
+            
+            ctx.stroke();
+
+            // 刻度
+            ctx.font = "12px Arial";
+            ctx.fillStyle = "#666";
+            ctx.textAlign = "center";
+            
+            // X轴刻度
+            for(let i = -4; i <= 4; i++) {
+                if (i === 0) continue;
+                ctx.fillText(i, toCanvasX(i), offsetY + 20);
+                ctx.beginPath();
+                ctx.moveTo(toCanvasX(i), offsetY - 3);
+                ctx.lineTo(toCanvasX(i), offsetY + 3);
+                ctx.stroke();
+            }
+
+            // Y轴刻度
+            ctx.textAlign = "right";
+            for(let i = 1; i <= 6; i++) {
+                ctx.fillText(i, offsetX - 10, toCanvasY(i) + 5);
+                ctx.beginPath();
+                ctx.moveTo(offsetX - 3, toCanvasY(i));
+                ctx.lineTo(offsetX + 3, toCanvasY(i));
+                ctx.stroke();
+            }
+        }
+
+        // 绘制函数曲线
+        function drawCurve() {
+            ctx.beginPath();
+            ctx.strokeStyle = '#3498db'; // 蓝色曲线
+            ctx.lineWidth = 3;
+            
+            // 绘制从 x = -3 到 3 的曲线
+            for (let x = -3; x <= 3; x += 0.05) {
+                let y = f(x);
+                let cx = toCanvasX(x);
+                let cy = toCanvasY(y);
+                if (x === -3) ctx.moveTo(cx, cy);
+                else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+        }
+
+        // 绘制黎曼和矩形
+        function drawRectangles(n) {
+            const start = -2;
+            const end = 2;
+            const dx = (end - start) / n;
+            let totalArea = 0;
+
+            ctx.fillStyle = 'rgba(241, 196, 15, 0.5)'; // 半透明黄色矩形
+            ctx.strokeStyle = '#d35400'; // 矩形边框颜色
+            ctx.lineWidth = 1;
+
+            for (let i = 0; i < n; i++) {
+                // 使用中点法则 (Midpoint Rule) 会比左/右端点看起来更接近，
+                // 但为了符合Slide 03的视觉（有些超出有些不足），我们使用每个小区间的中点高度。
+                let xLeft = start + i * dx;
+                let xMid = xLeft + dx / 2; 
+                let height = f(xMid);
+                
+                // 累加面积
+                totalArea += height * dx;
+
+                // 绘制矩形
+                let cx = toCanvasX(xLeft);
+                let cy = toCanvasY(height); // 矩形顶部Y
+                let cWidth = dx * scaleX;
+                let cHeight = height * scaleY;
+
+                ctx.fillRect(cx, cy, cWidth, cHeight);
+                ctx.strokeRect(cx, cy, cWidth, cHeight);
+            }
+
+            return totalArea;
+        }
+
+        // 主绘制函数
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawAxes();
+            
+            const n = parseInt(slider.value);
+            nValueLabel.textContent = n;
+            
+            // 先画矩形
+            const area = drawRectangles(n);
+            
+            // 后画曲线（盖在矩形上层，看起来更清晰）
+            drawCurve();
+
+            // 绘制交点 (-2,0) 和 (2,0)
+            ctx.fillStyle = '#27ae60';
+            [ -2, 2 ].forEach(x => {
+                ctx.beginPath();
+                ctx.arc(toCanvasX(x), toCanvasY(0), 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            // 绘制顶点 (0,4)
+            ctx.fillStyle = '#8e44ad';
+            ctx.beginPath();
+            ctx.arc(toCanvasX(0), toCanvasY(4), 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 更新文本
+            approxAreaLabel.textContent = area.toFixed(4);
+        }
+
+        // 事件监听
+        slider.addEventListener('input', draw);
+
+        // 初始化
+        draw();
+
+    </script>
+</body>
+</html>
